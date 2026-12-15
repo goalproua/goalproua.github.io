@@ -129,7 +129,7 @@ form input:focus,form select:focus{outline:2px solid var(--blue2);border-color:t
 .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
 .btn2{border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;border-radius:14px;padding:12px 22px;font-size:16px;transition:.2s}
 .btn2:hover{border-color:var(--blue2);transform:translateY(-2px)}
-.mbox .ordno{font-family:"Unbounded",Arial,sans-serif;font-weight:800;font-size:22px;color:var(--accent);margin:4px 0 10px}
+.mbox .ordno{font-family:"Unbounded",Arial,sans-serif;font-weight:800;font-size:32px;color:var(--accent);margin:8px 0 12px}
 .sku{font-weight:800;color:var(--accent);font-size:13px}
 .it svg{width:60px;height:60px;border-radius:12px;background:var(--img);padding:4px}
 </style>
@@ -324,18 +324,17 @@ total:Object.keys(cart).reduce((t,id)=>t+cart[id]*P.find(x=>x.id==id).p,0),
 items:Object.keys(cart).map(id=>{const p=P.find(x=>x.id==id);return{name:p.n,sku:p.sku||"",price:p.p,qty:cart[id]}})};
 btn.disabled=true;btn.textContent="Надсилаємо…";
 try{
-let orderNo=221;try{orderNo=parseInt(localStorage.getItem("orderNo"))||221}catch(e){}orderNo++;
+const orderNo=10000+Math.floor(Math.random()*90000);
 const goods=order.items.map((i,n)=>`${n+1}. ${i.name}${i.sku?" ("+i.sku+")":""} — ${i.qty} × ${fmt(i.price)} = ${fmt(i.price*i.qty)}`).join("\n");
 const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
 const r=await fetch("https://api.web3forms.com/submit",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json",Accept:"application/json"},
-body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:`Нове замовлення GOALPRO №${orderNo}`,from_name:"GOALPRO",
-"Номер замовлення":String(orderNo),"ПІБ":order.name,"Телефон":order.phone,"Доставка":"Нова пошта","Місто":order.city,"Відділення":order.branch,"Оплата":order.pay,"Товари":goods,"Разом":fmt(order.total)})});
+body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:`Нове замовлення GOALPRO${orderNo?" №"+orderNo:""}`,from_name:"GOALPRO",
+"Номер замовлення":String(orderNo||"—"),"ПІБ":order.name,"Телефон":order.phone,"Доставка":"Нова пошта","Місто":order.city,"Відділення":order.branch,"Оплата":order.pay,"Товари":goods,"Разом":fmt(order.total)})});
 clearTimeout(tm);
 let data={};try{data=await r.json()}catch(e){}
 if(!r.ok||!data.success)throw new Error((data.message||"код "+r.status));
-try{localStorage.setItem("orderNo",orderNo)}catch(e){}
-$("ordNo").textContent="Замовлення №"+orderNo;
-$("mtext").textContent=`${order.name.split(/\s+/)[1]}, ми зателефонуємо вам за номером ${order.phone} для підтвердження. Сума замовлення: ${fmt(order.total)}.`;
+$("ordNo").textContent=orderNo?"Замовлення №"+orderNo:"";
+$("mtext").textContent=`${order.name.split(/\s+/)[1]}, ми зателефонуємо вам за номером ${order.phone} для підтвердження. Сума замовлення: ${fmt(order.total)}. Збережіть номер замовлення: він знадобиться, якщо захочете зателефонувати нам.`;
 cart={};update();f.reset();openCart(false);$("modal").classList.add("on");
 }catch(x){err.textContent="Не вдалося надіслати замовлення. Спробуйте ще раз або зателефонуйте нам. ("+(x.name=="AbortError"?"немає відповіді за 25 с":x.message)+")"}
 finally{btn.disabled=false;btn.textContent=label}};
